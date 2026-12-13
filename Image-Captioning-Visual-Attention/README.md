@@ -88,10 +88,10 @@ Extracted features (~GBs) and checkpoints (~51 MB each) are not stored in this r
 
 ## 👥 Team
 
-**Lina Ben Abdallah**, *Teammate*, *Teammate*, *Teammate*
+**Lina Ben Abdallah**, **Malak Zaalouni**, **Eya Latiri**, **Asma Gueza**, **Eya Lajimi**, **Rania Belhassine**
 
 ## 📚 References
 
 - K. Xu et al., *Show, Attend and Tell: Neural Image Caption Generation with Visual Attention*, ICML 2015.
-- Liu & Brailsford (2023) — *add full title and venue*.
+- Liu & Brailsford (2023) — *- H. Liu & T. Brailsford, *Reproducing "Show, Attend and Tell: Neural Image Caption Generation with Visual Attention"*, Journal of Physics: Conference Series 2589(1), 012012, 2023. [doi:10.1088/1742-6596/2589/1/012012](https://doi.org/10.1088/1742-6596/2589/1/012012)*.
 - Flickr8k dataset (Hodosh et al., 2013), via Hugging Face `jxie/flickr8k`.

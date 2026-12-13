@@ -6,14 +6,14 @@
 
 > **Team project** · Deep Learning · ESPRIT · 2026
 
-A from-scratch PyTorch reproduction of **Xu et al. (2015), *Show, Attend and Tell***, with both **soft** (deterministic) and **hard** (stochastic, REINFORCE-trained) attention on **Flickr8k**. It is extended with a reproduction of **Liu & Brailsford (2023)**, which analyses the model's typical errors and tests an error-correction framework.
+A from-scratch PyTorch reproduction of **Xu et al. (2015), *Show, Attend and Tell***, with both **soft** (deterministic) and **hard** (stochastic, REINFORCE-trained) attention, on **three benchmarks: Flickr8k, Flickr30k and MS COCO**. It is extended with a reproduction of **Liu & Brailsford (2023)**, which analyses the model's typical errors and tests an error-correction framework.
 
 ---
 
 ## 🏗️ Architecture
 
 ```
-Image ──► VGG16 (pretrained, frozen, cut before the 4th max-pool)
+Image ──► VGG (pretrained, frozen, conv features before the last max-pool)
               │  14 × 14 × 512 feature map → 196 annotation vectors
               ▼
         Attention MLP  ──►  α_t over 196 locations
@@ -27,27 +27,39 @@ Image ──► VGG16 (pretrained, frozen, cut before the 4th max-pool)
         beam search (k = 5) ──► caption
 ```
 
-**Paper details implemented:** tanh-initialised LSTM states from the mean annotation, gating scalar β, deep output layer (Eq. 2), doubly stochastic attention regularisation, RMSProp, length-grouped mini-batches, early stopping on BLEU-4.
+**Paper details implemented:** tanh-initialised LSTM states from the mean annotation, gating scalar β, deep output layer (Eq. 2), doubly stochastic attention regularisation, length-grouped mini-batches, early stopping on BLEU-4.
 **Hard attention:** 50/50 mix of soft and sampled attention per image, moving-average reward baseline, entropy regularisation, CE warm-up then a gradual REINFORCE ramp.
+**Encoder:** VGG16 for Flickr8k; VGG19 (as in the paper) for Flickr30k and MS COCO.
 
 ---
 
-## 📊 Results (Flickr8k, beam size 5)
+## 📊 Results (beam size 5)
 
-| Model | BLEU-1 | BLEU-2 | BLEU-3 | **BLEU-4** | METEOR | Paper BLEU-4 |
-|---|---|---|---|---|---|---|
-| **Soft attention** | 0.616 | 0.425 | 0.289 | **0.192** | 0.183 | 0.195 |
-| **Hard attention (REINFORCE)** | 0.609 | 0.416 | 0.278 | **0.183** | 0.182 | 0.213 |
+**BLEU-4**
 
-- Soft attention comes within **0.003 BLEU-4** of the original paper.
-- Hard attention is harder to train: high-variance REINFORCE gradients, so it stays below the paper's figure.
-- Scores are computed with `pycocoevalcap` on the validation split used for early stopping.
+| Dataset | Soft attention | Paper (soft) | Hard attention | Paper (hard) |
+|---|---|---|---|---|
+| Flickr8k | 0.192 | 0.195 | 0.183 | 0.213 |
+| **Flickr30k** | **0.202** | 0.191 | 0.186 | 0.199 |
+| **MS COCO** | **0.230** | 0.243 | — | 0.250 |
+
+**Full test-set metrics — Flickr30k and MS COCO**
+
+| Model | BLEU-1 | BLEU-2 | BLEU-3 | BLEU-4 | METEOR |
+|---|---|---|---|---|---|
+| Flickr30k — soft | 0.619 | 0.423 | 0.292 | **0.202** | 0.171 |
+| Flickr30k — hard | 0.635 | 0.429 | 0.287 | 0.186 | 0.153 |
+| MS COCO — soft | 0.620 | 0.445 | 0.317 | **0.230** | — |
+
+- On **Flickr30k**, soft attention slightly **exceeds** the paper's BLEU-4 (0.202 vs 0.191); on Flickr8k it comes within 0.003.
+- Hard attention is harder to train (high-variance REINFORCE gradients) and stays a little below the paper.
+- **Evaluation protocol:** `pycocoevalcap`, beam size 5. Flickr30k and COCO scores are on the **test split, without brevity penalty**. Flickr8k scores are on the validation split used for early stopping. BLEU without brevity penalty is not directly comparable with standard BLEU.
 
 ### Extension — Liu & Brailsford (2023): error analysis & correction
 
 | Experiment | Our result | Liu 2023 |
 |---|---|---|
-| Automatic noun/verb error detection (1,000 test captions) | Top wrong verbs: *stand, walk, jump, run* | *stand, jump, run* |
+| Automatic noun/verb error detection (1,000 Flickr8k test captions) | Top wrong verbs: *stand, walk, jump, run* | *stand, jump, run* |
 | Typed-dependency captions: vocabulary growth | 7,594 → 87,277 tokens (**×11.5**) | ×11.2 |
 | SAT retrained on typed-dependency captions | BLEU-4 drops to **0.063**; frequent tokens such as `det-shirt-a` repeat | Same conclusion: the model is driven by word frequency |
 | Correction framework (VGG19 + YOLOv8 + GPT-2 scoring) | Often replaces correct words with wrong labels (e.g. *woods → Rhodesian Ridgeback*) | Limited gains |
@@ -60,29 +72,30 @@ The reproduction confirms Liu's main finding: the attention model's errors are l
 
 ## 📁 Notebooks
 
-| # | Notebook | Content |
-|---|---|---|
-| 1 | [`01_feature_extraction_flickr8k.ipynb`](notebooks/01_feature_extraction_flickr8k.ipynb) | Flickr8k loading, caption cleaning, vocabulary (train split only), VGG16 feature extraction |
-| 2 | [`02_soft_attention_training.ipynb`](notebooks/02_soft_attention_training.ipynb) | Soft-attention decoder, doubly stochastic loss, training, beam-search evaluation |
-| 3 | [`03_hard_attention_reinforce.ipynb`](notebooks/03_hard_attention_reinforce.ipynb) | Hard attention trained with REINFORCE (baseline, entropy term, warm-up/ramp) |
-| 4 | [`04_liu2023_error_analysis.ipynb`](notebooks/04_liu2023_error_analysis.ipynb) | Liu 2023: error analysis, correction framework, typed-dependency retraining |
+| Dataset | Feature extraction | Soft attention | Hard attention |
+|---|---|---|---|
+| Flickr8k | [01](notebooks/flickr8k/01_feature_extraction.ipynb) | [02](notebooks/flickr8k/02_soft_attention.ipynb) | [03](notebooks/flickr8k/03_hard_attention_reinforce.ipynb) |
+| Flickr30k | [01](notebooks/flickr30k/01_feature_extraction.ipynb) | [02](notebooks/flickr30k/02_soft_attention.ipynb) | [03](notebooks/flickr30k/03_hard_attention_reinforce.ipynb) |
+| MS COCO | [01](notebooks/coco/01_feature_extraction.ipynb) | [02](notebooks/coco/02_soft_attention.ipynb) | — |
+
+**Liu 2023 extension:** [`notebooks/liu2023/liu2023_error_analysis.ipynb`](notebooks/liu2023/liu2023_error_analysis.ipynb), built on the Flickr8k soft-attention model.
 
 ---
 
 ## 🚀 Reproduce
 
-The notebooks were run on **Kaggle (GPU)**, in order 1 → 4.
+The notebooks were run on **Kaggle (GPU)**; the COCO model was trained locally.
 
-1. Run notebook 1: it downloads Flickr8k from Hugging Face (`jxie/flickr8k`) and saves `flickr8k_features.npy` and `vocab.pkl`.
-2. Upload these files as a Kaggle dataset and update `FEATURES_PATH` / `VOCAB_PATH` at the top of notebooks 2–4.
-3. Run notebooks 2 and 3 to train. They save `best_model.pt` and `best_hard_model.pt`.
-4. Notebook 4 loads the soft-attention `best_model.pt` (update `SOFT_MODEL_PATH`).
+1. Run the dataset's feature-extraction notebook (01). It saves the 196×512 features and the vocabulary.
+2. Upload these files as a Kaggle dataset and update the feature / vocabulary paths at the top of notebooks 02–03.
+3. Train with notebooks 02 (soft) and 03 (hard). They save the best checkpoint by validation BLEU-4.
+4. The Liu 2023 notebook loads the Flickr8k soft-attention checkpoint (update `SOFT_MODEL_PATH`).
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Extracted features (~GBs) and checkpoints (~51 MB each) are not stored in this repository.
+Extracted features (several GB) and checkpoints (~51 MB each) are not stored in this repository.
 
 ---
 
@@ -94,4 +107,4 @@ Extracted features (~GBs) and checkpoints (~51 MB each) are not stored in this r
 
 - K. Xu et al., *Show, Attend and Tell: Neural Image Caption Generation with Visual Attention*, ICML 2015.
 - H. Liu & T. Brailsford, *Reproducing "Show, Attend and Tell: Neural Image Caption Generation with Visual Attention"*, Journal of Physics: Conference Series 2589(1), 012012, 2023. [doi:10.1088/1742-6596/2589/1/012012](https://doi.org/10.1088/1742-6596/2589/1/012012)
-- Flickr8k dataset (Hodosh et al., 2013), via Hugging Face `jxie/flickr8k`.
+- Datasets: Flickr8k (Hodosh et al., 2013), Flickr30k (Young et al., 2014), MS COCO (Lin et al., 2014).

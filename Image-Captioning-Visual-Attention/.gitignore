@@ -1,0 +1,10 @@
+# Large artefacts (features, checkpoints) are not versioned
+*.npy
+*.pkl
+*.pt
+*.pth
+checkpoints/
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+.env

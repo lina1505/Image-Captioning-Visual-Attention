@@ -1,0 +1,11 @@
+torch
+torchvision
+numpy
+datasets
+nltk
+pycocoevalcap
+transformers   # notebook 4 (GPT-2)
+spacy          # notebook 4 (POS tagging)
+stanza         # notebook 4 (typed dependencies)
+ultralytics    # notebook 4 (YOLO)
+matplotlib
